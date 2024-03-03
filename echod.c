@@ -234,8 +234,27 @@ static void server_udp(void)
 static void sig_chld(int signum)
 {
   UNUSED(signum);
-  clients--;
-  wait(NULL);
+
+  /* wait for all pending children */
+  while(1) {
+    if(wait(NULL) < 0) {
+      if(errno == ECHILD)
+        /* all children have been waited for */
+        return;
+      else if(errno == EINTR)
+        /* another signal caught, retry */
+        continue;
+      else
+        /* anything else is an error,
+           we don't keep erroneous child as zombies,
+           we just abort everything */
+        sysstd_abort("child error");
+    }
+
+    /* a child has been waited for */
+    assert(clients > 0);
+    clients--;
+  }
 }
 
 static void sockaddr_ntop(const struct sockaddr *addr, struct inetaddr *pres, int af)
