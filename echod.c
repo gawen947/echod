@@ -340,10 +340,10 @@ static void server_tcp(unsigned int max_clients, unsigned int timeout)
     ssize_t n;
     int fd;
 
-  ACPT_INTR: /* syscall may be interrupted */
+  ACPT_INTR: /* syscall may be interrupted or connection might have been aborted while waiting in queue */
     fd = accept(sd, (struct sockaddr *)&from, &from_len);
     if(fd < 0) {
-      if(errno == EINTR)
+      if(errno == EINTR || errno == ECONNABORTED)
         goto ACPT_INTR;
       sysstd_abort("accept error");
     }
